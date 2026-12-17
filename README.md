@@ -28,7 +28,7 @@ One call sets the style, and every figure of a project shares its fonts, ticks, 
 ## Install
 
 ```bash
-pip install "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0"
+pip install "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.1"
 ```
 
 [INSTALLATION.md](INSTALLATION.md) has the extras, conda, project dependencies and the move away from a submodule.

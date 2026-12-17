@@ -15,13 +15,13 @@ Every command names a tag. The tags are listed at [github.com/GeneralPhysicsWorl
 ## pip
 
 ```bash
-pip install "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0"
+pip install "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.1"
 ```
 
 With an extra, for projects that read HDF5 runs:
 
 ```bash
-pip install "general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0"
+pip install "general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.1"
 ```
 
 | Extra | Adds |
@@ -31,8 +31,6 @@ pip install "general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/gen
 | `dev` | pytest and ruff |
 | `all` | all of the above |
 
-`extra` and `all` do not install from the tag v0.5.0, which names a package that does not exist. They install from `main` and from later tags.
-
 ## Project dependency
 
 In `pyproject.toml`:
@@ -40,7 +38,7 @@ In `pyproject.toml`:
 ```toml
 [project]
 dependencies = [
-    "general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0",
+    "general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.1",
 ]
 ```
 
@@ -48,7 +46,7 @@ The quoted line also works in `requirements.txt`, without the quotes. Figures ar
 
 ```toml
 [project.optional-dependencies]
-plot = ["general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0"]
+plot = ["general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.1"]
 ```
 
 ## conda
@@ -64,7 +62,7 @@ dependencies:
   - scipy
   - pip
   - pip:
-      - "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0"
+      - "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.1"
 ```
 
 ```bash
