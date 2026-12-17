@@ -153,6 +153,12 @@ color = trunc(0.5)                      # data units
 Plotter.add_colorbar(fig, ax=ax, mappable=trunc.mappable)
 ```
 
+<div align="center">
+<img src="docs/images/field-and-fit.png" alt="A field with a truncated colormap and its colorbar, and data with a fitted exponential" width="640">
+</div>
+
+The figure comes from [docs/images/field_and_fit.py](docs/images/field_and_fit.py).
+
 Pass `norm=` for a chosen scale (`LogNorm`, `SymLogNorm`) or explicit limits. When both are given, `norm` wins and `data` fills the mappable. A degenerate range raises, since one color cannot encode a value range.
 
 ## Power-law guides
