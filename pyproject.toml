@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "general-plot"
-version = "0.2.0"
+dynamic = ["version"]
 description = "Publication-quality scientific plotting toolkit based on Matplotlib"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -37,6 +37,10 @@ dependencies = [
     "scipy>=1.7.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/GeneralPhysicsWorld/general_plot"
+Issues     = "https://github.com/GeneralPhysicsWorld/general_plot/issues"
+
 [project.optional-dependencies]
 data = ["h5py>=3.0", "pandas>=1.3.0"]
 extra = [
@@ -51,8 +55,11 @@ dev = [
     "ruff>=0.1.0",
 ]
 all = [
-    "general-plot[extra,dev]",
+    "general-plot[data,extra,dev]",
 ]
+
+[tool.setuptools.dynamic]
+version = {attr = "general_plot.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -76,6 +83,7 @@ ignore = [
     "E501",  # line too long
     "W291",  # trailing whitespace
     "W293",  # blank line contains whitespace
+    "E731",  # assigned lambdas are the accepted form for short local closures
     "E741",  # ambiguous variable name (e.g., l in physics/math)
     "E402",  # module level import not at top of file
     "F401",  # unused imports in __init__ re-exports
@@ -86,4 +94,3 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401", "F403"]
 "tests/*" = ["F401", "F841"]
-

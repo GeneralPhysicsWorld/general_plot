@@ -7,6 +7,7 @@ import itertools
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import matplotlib as mpl
+import matplotlib.cm as mcm
 import matplotlib.colors as mcolors
 import numpy as np
 
@@ -202,16 +203,122 @@ def n_colors(n: int, cmap: Union[str, mpl.colors.Colormap] = "viridis", vmin: fl
     return [cmap_obj(v) for v in values]
 
 
-def cmap(name: Union[str, mpl.colors.Colormap], vmin: float = 0.0, vmax: float = 1.0, n: int = 256) -> mpl.colors.Colormap:
+class ColormapResult(tuple):
+    """
+    Return type of `Plotter.get_colormap` and of `cmap` with `data` or `norm`: unpacks as (getcolor, colors, norm) or
+    (getcolor, colors, norm, mappable).
+
+    The same object can be passed directly as `mappable` to `Plotter.add_colorbar` and as `cmap` to `Plotter.pcolormesh`,
+    so the colormap and the norm are given only once. Attributes: `getcolor`, `cmap`, `norm`, `mappable`.
+    """
+    def __new__(cls, getcolor, cmap, norm, mappable, with_mappable: bool = False):
+        self            = super().__new__(cls, (getcolor, cmap, norm, mappable) if with_mappable else (getcolor, cmap, norm))
+        self.getcolor, self.cmap, self.norm, self.mappable = getcolor, cmap, norm, mappable
+        return self
+
+    def __call__(self, x):
+        return self.getcolor(x)
+
+
+def colormap_result(cmap_obj: mpl.colors.Colormap,
+                    norm: mpl.colors.Normalize,
+                    array,
+                    *,
+                    elsecolor: Optional[Any] = None,
+                    with_mappable: bool = False) -> ColormapResult:
+    """Wire a colormap to a norm and return the callable `ColormapResult` bundle.
+
+    `result(x)` maps the data value `x` through `norm` and `cmap_obj`, so the caller works in data units and the
+    normalization is applied automatically. The `mappable` attribute carries the same pair for a colorbar.
+
+    Parameters
+    ----------
+    cmap_obj : matplotlib.colors.Colormap
+        The colormap, typically returned by `cmap`.
+    norm : matplotlib.colors.Normalize
+        Mapping from data units to the normalized interval [0, 1].
+    array : array-like
+        Values stored on the mappable, used for colorbar autoscaling.
+    elsecolor : color, optional
+        Color for a degenerate norm (``norm.vmin == norm.vmax`` or non-finite limits). Without it a degenerate
+        norm raises, because one color cannot encode a value range.
+    with_mappable : bool, default=False
+        Unpack the mappable as the fourth tuple item when True.
+
+    Returns
+    -------
+    ColormapResult
+        Callable in data units, with `.getcolor`, `.cmap`, `.norm` and `.mappable`.
+    """
+    degenerate    = norm.vmin is not None and norm.vmax is not None and not (norm.vmin < norm.vmax)
+    if degenerate and elsecolor is None:
+        raise ValueError(f"degenerate normalization: vmin={norm.vmin} must be below vmax={norm.vmax}")
+    if degenerate:
+        def getcolor(x):
+            return elsecolor
+    else:
+        def getcolor(x):
+            return cmap_obj(norm(x))
+
+    mappable      = mcm.ScalarMappable(norm=norm, cmap=cmap_obj)
+    if array is not None:
+        mappable.set_array(np.asarray(array))
+    return ColormapResult(getcolor, cmap_obj, norm, mappable, with_mappable=with_mappable)
+
+
+def cmap(name: Union[str, mpl.colors.Colormap],
+         vmin: float = 0.0,
+         vmax: float = 1.0,
+         n: int = 256,
+         *,
+         data: Optional[Any] = None,
+         norm: Optional[mpl.colors.Normalize] = None) -> Union[mpl.colors.Colormap, ColormapResult]:
     """Return `name` restricted to the [vmin, vmax] segment of the colormap.
 
-    The returned Colormap maps the normalized interval [0, 1] onto the sampled
-    segment, so values can be passed directly (e.g. ``cmap(norm(x))``). This is
-    the continuous counterpart of `n_colors`, which samples the same segment.
+    Without `data` or `norm` the result is a plain Colormap that maps the normalized interval [0, 1] onto the
+    sampled segment, so values are passed through a normalization first (``cmap(norm(x))``). This is the continuous
+    counterpart of `n_colors`, which samples the same segment.
+
+    With `data` or `norm` the result is a `ColormapResult` callable in data units: `result(x)` applies the
+    normalization and the truncated map in one step. `data` sets the norm to its finite range (``nanmin`` to
+    ``nanmax``) and fills the colorbar mappable; `norm` is used as given and wins when both are passed. A
+    degenerate `data` range raises, and so does a degenerate `norm`, since one color cannot encode a value range.
+
+    Parameters
+    ----------
+    name : str or matplotlib.colors.Colormap
+        The base colormap, as a registry name or an instance.
+    vmin, vmax : float, default=0.0, 1.0
+        Segment of the base colormap to keep, in its units. They are not data limits.
+    n : int, default=256
+        Number of samples of the segment.
+    data : array-like, optional
+        Data values: they set the norm range when `norm` is not given and fill the colorbar mappable.
+    norm : matplotlib.colors.Normalize, optional
+        Normalization from data units to [0, 1]. Any scale (log, symlog) is chosen by passing its norm here.
+
+    Returns
+    -------
+    matplotlib.colors.Colormap or ColormapResult
+        A plain Colormap when both `data` and `norm` are None, else a `ColormapResult` callable in data units.
     """
     base        = get_cmap_safe(name)
     samples     = base(np.linspace(float(vmin), float(vmax), int(n)))
-    return mcolors.LinearSegmentedColormap.from_list(f"{base.name}_{vmin:g}_{vmax:g}", samples)
+    truncated   = mcolors.LinearSegmentedColormap.from_list(f"{base.name}_{vmin:g}_{vmax:g}", samples)
+
+    if data is None and norm is None:
+        return truncated
+
+    if norm is None:
+        values      = np.asarray(data, dtype=float)
+        norm        = mcolors.Normalize(vmin=np.nanmin(values), vmax=np.nanmax(values))
+    if data is not None:
+        array       = data
+    elif norm.vmin is not None and norm.vmax is not None:
+        array       = [norm.vmin, norm.vmax]
+    else:
+        array       = None
+    return colormap_result(truncated, norm, array)
 
 
 # ---------------------------------------------

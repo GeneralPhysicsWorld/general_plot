@@ -13,25 +13,12 @@ import numpy as np
 from matplotlib.colors      import ListedColormap, LogNorm, Normalize, SymLogNorm
 from matplotlib.ticker      import FixedLocator, LogFormatterMathtext, LogLocator, NullFormatter
 
-from .colors                import get_cmap_safe
+from .colors                import ColormapResult, colormap_result, get_cmap_safe
 
 # Set by plotter.py once `Plotter` exists. The methods below are static and call each other through `Plotter.`.
 Plotter = None
 
-class ColormapResult(tuple):
-    """
-    Return type of `Plotter.get_colormap`: unpacks as (getcolor, colors, norm) or (getcolor, colors, norm, mappable).
 
-    The same object can be passed directly as `mappable` to `Plotter.add_colorbar` and as `cmap` to `Plotter.pcolormesh`,
-    so the colormap and the norm are given only once. Attributes: `getcolor`, `cmap`, `norm`, `mappable`.
-    """
-    def __new__(cls, getcolor, cmap, norm, mappable, with_mappable: bool = False):
-        self            = super().__new__(cls, (getcolor, cmap, norm, mappable) if with_mappable else (getcolor, cmap, norm))
-        self.getcolor, self.cmap, self.norm, self.mappable = getcolor, cmap, norm, mappable
-        return self
-
-    def __call__(self, x):
-        return self.getcolor(x)
 
 
 class ColorbarMixin:
@@ -382,22 +369,8 @@ class ColorbarMixin:
 
         colors = get_cmap_safe(cmap)
 
-        # Create getcolor function
-        if vmin == vmax:
-            def getcolor(x):
-                return elsecolor
-        else:
-            def getcolor(x):
-                return colors(norm(x))
-
-        # Create Mappable for downstream colorbar reuse.
-        mappable = mpl.cm.ScalarMappable(norm=norm, cmap=colors)
-        if values is not None:
-            mappable.set_array(np.asarray(values))
-        else:
-            mappable.set_array(np.asarray([vmin, vmax], dtype=float))
-
-        return ColormapResult(getcolor, colors, norm, mappable, with_mappable=get_mappable)
+        array = np.asarray(values) if values is not None else np.asarray([vmin, vmax], dtype=float)
+        return colormap_result(colors, norm, array, elsecolor=elsecolor, with_mappable=get_mappable)
 
     @staticmethod
     def get_norm(scale: str = 'linear', vmin=None, vmax=None, *, data=None, linthresh: float = 0.1):

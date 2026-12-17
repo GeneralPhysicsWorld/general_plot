@@ -1,7 +1,9 @@
 """Tests for color manipulation and palette helpers."""
 
 import matplotlib as mpl
+import matplotlib.colors as mcolors
 import numpy as np
+import pytest
 
 from general_plot.colors import blend, cmap, darken, desaturate, get_cmap_safe, lighten, n_colors, palette, palette_cycle, to_hex, to_rgba, with_alpha
 
@@ -50,6 +52,32 @@ def test_cmap_truncation():
     vals        = [truncated(t)[0] for t in np.linspace(0.0, 1.0, 11)]
     refs        = [base(v)[0] for v in np.linspace(0.35, 0.85, 11)]
     assert np.allclose(vals, refs, atol=2e-2)
+
+
+def test_cmap_data_units():
+    """cmap(data=...) / cmap(norm=...) map data values through the norm onto the segment."""
+    xs          = np.linspace(-3.0, 7.0, 25)
+    result      = cmap("inferno", vmin=0.35, vmax=0.85, data=xs)
+    truncated   = cmap("inferno", vmin=0.35, vmax=0.85)
+    reference   = mcolors.Normalize(vmin=np.nanmin(xs), vmax=np.nanmax(xs))
+
+    # Same colors as the manual segment + norm composition, given in data units.
+    assert np.allclose(result(2.0), truncated(reference(2.0)))
+    assert np.allclose(result(xs), truncated(reference(xs)))
+    assert result.norm.vmin == np.nanmin(xs) and result.norm.vmax == np.nanmax(xs)
+
+    # A supplied norm wins; data then only fills the mappable array.
+    given       = mcolors.Normalize(vmin=-10.0, vmax=10.0)
+    fixed       = cmap("inferno", vmin=0.35, vmax=0.85, norm=given, data=xs)
+    assert fixed.norm is given
+    assert np.allclose(fixed(2.0), truncated(given(2.0)))
+    assert np.allclose(np.asarray(fixed.mappable.get_array()), xs)
+
+    # A degenerate range raises: one color cannot encode a value range.
+    with pytest.raises(ValueError):
+        cmap("inferno", data=np.ones(5))
+    with pytest.raises(ValueError):
+        cmap("inferno", norm=mcolors.Normalize(vmin=1.0, vmax=1.0))
 
 
 # ---------------------------------------------

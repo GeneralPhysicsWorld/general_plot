@@ -104,7 +104,7 @@ angle is in units of pi in both.
 | `Plotter.palette(name, n)`, `palette(name)`, `palette_cycle(name)` | Journal palettes: `nature`, `science`, `prl`, `vibrant`, `muted`, `tableau`. |
 | `Plotter.colorsN`, `Plotter.colorsC`, `Plotter.set_color_cycle`, `Plotter.apply_palette` | Color cycles. |
 | `Plotter.get_norm`, `Plotter.get_colormap`, `Plotter.add_colorbar` | Normalization and colorbars. |
-| `cmap(name, vmin, vmax)` | Colormap restricted to a segment. |
+| `cmap(name, vmin, vmax, n=256, data=..., norm=...)` | Colormap restricted to a segment. Plain `Colormap` on `[0, 1]` without `data`/`norm`; with them a `ColormapResult` callable in data units, `.norm` and `.mappable` included. |
 | `Plotter.n_colors(n, cmap)`, `Plotter.cmap_colors(...)` | Discrete colors from a colormap. |
 | `Plotter.lighten`, `darken`, `desaturate`, `with_alpha`, `blend`, `adjust_color` | Perceptual color changes. |
 | `Plotter.to_rgba`, `to_hex` | Color conversion. |
