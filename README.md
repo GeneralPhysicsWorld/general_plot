@@ -1,6 +1,21 @@
+<div align="center">
+
 # General Plot
 
-Plotting library for scientific figures, built on Matplotlib. It standardizes styles, so every figure in a project shares fonts, ticks, line widths and colors.
+**Scientific figures that look alike, built on Matplotlib.**
+
+[![Version](https://img.shields.io/github/v/tag/GeneralPhysicsWorld/general_plot?label=version)](https://github.com/GeneralPhysicsWorld/general_plot/tags)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB)
+[![Matplotlib](https://img.shields.io/badge/built%20on-Matplotlib-11557c)](https://matplotlib.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Installation](INSTALLATION.md) | [Quick start](#quick-start) | [Panels](#multi-panel-figures) | [Fits](#curve-fitting) | [Run data](#run-data) | [API by task](AGENTS.md)
+
+<img src="docs/images/multi-panel.png" alt="Three panels: a damped signal, its spectrum and a power law on log axes" width="560">
+
+</div>
+
+One call sets the style, and every figure of a project shares its fonts, ticks, line widths and colors. The figure above is the example of [Multi-panel figures](#multi-panel-figures).
 
 - **Styles** - five presets (`publication`, `presentation`, `poster`, `minimal`, `default`) set in one call.
 - **Panels** - multi-panel grids where each axis is found by index, by coordinates or by name.
@@ -10,80 +25,13 @@ Plotting library for scientific figures, built on Matplotlib. It standardizes st
 - **Labels** - physics symbols by name, with subscripts, superscripts, arguments and averages.
 - **Run data** - HDF5 browsing, run catalogs and figure data files with the `data` extra.
 
-## Installation
-
-Python 3.9 or newer. Matplotlib, NumPy and SciPy install as dependencies.
-
-### As a project dependency
-
-Pin the release tag in the consuming project's `pyproject.toml`:
-
-```toml
-[project]
-dependencies = [
-    "general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/general_plot@v0.5.0",
-]
-```
-
-The same line works in `requirements.txt`:
-
-```
-general-plot[data] @ git+https://github.com/GeneralPhysicsWorld/general_plot@v0.5.0
-```
-
-Then install the project as usual. Imports need no path edits:
-
-```python
-from general_plot import Plotter, configure_style
-```
-
-The `@v0.5.0` suffix pins the tag, so a project changes the version only when it moves the pin. Drop `[data]` when the project does not read HDF5 runs.
-
-### From a clone
-
-For development of the library itself:
+## Install
 
 ```bash
-git clone https://github.com/GeneralPhysicsWorld/general_plot
-cd general_plot
-pip install -e ".[all]"
+pip install "general-plot @ git+https://github.com/GeneralPhysicsWorld/general_plot.git@v0.5.0"
 ```
 
-### As a git submodule
-
-A submodule keeps the source inside the project. Install the checkout like any package. No import path edits are needed.
-
-```bash
-git submodule add https://github.com/GeneralPhysicsWorld/general_plot deps/general_plot
-pip install -e "deps/general_plot[data]"
-```
-
-### Migrating from a submodule
-
-Run in the project root to replace the checkout with the installed dependency:
-
-```bash
-git submodule deinit -f deps/general_plot
-git rm -f deps/general_plot
-rm -rf .git/modules/deps/general_plot
-```
-
-Then add the dependency line from [As a project dependency](#as-a-project-dependency) and install:
-
-```bash
-pip install -e .
-```
-
-`import general_plot` then works in every environment where the project is installed. The submodule checkout is gone, and no `sys.path` edit is needed.
-
-### Extras
-
-| Extra | Adds |
-| --- | --- |
-| `data` | h5py and pandas for HDF5, run catalogs and figure data |
-| `extra` | scienceplots, sympy, pandas, seaborn, labellines |
-| `dev` | pytest and ruff |
-| `all` | all of the above |
+[INSTALLATION.md](INSTALLATION.md) has the extras, conda, project dependencies and the move away from a submodule.
 
 ## Quick start
 
@@ -145,7 +93,7 @@ ax.plot(xt, yt)
 
 ## Multi-panel figures
 
-`Plotter.get_subplots` returns a figure and an `AxesList`. Address a panel by linear index, by `(row, col)`, or by the names in `named_panels`. `axes.disable(row, col)` turns a spare panel into a no-op.
+`Plotter.get_subplots` returns a figure and an `AxesList`. Address a panel by linear index, by `(row, col)`, or by the names in `named_panels`. `axes.disable((row, col))` turns a spare panel into a no-op.
 
 ```python
 import numpy as np
@@ -162,7 +110,7 @@ fig, axes = Plotter.get_subplots(
     named_panels={"signal": (0, 0), "spectrum": (0, 1), "scaling": (1, 0)},
 )
 
-axes.disable(1, 1)
+axes.disable((1, 1))
 
 t = np.linspace(0, 10, 200)
 Plotter.plot(axes["signal"], t, np.sin(2 * np.pi * 0.5 * t) * np.exp(-t / 4), color="C0")
@@ -202,7 +150,7 @@ With `data` or `norm` the result is a `ColormapResult` that takes data units and
 ```python
 trunc = cmap("inferno", vmin=0.35, vmax=0.85, data=values)
 color = trunc(0.5)                      # data units
-Plotter.add_colorbar(fig, mappable=trunc.mappable)
+Plotter.add_colorbar(fig, ax=ax, mappable=trunc.mappable)
 ```
 
 Pass `norm=` for a chosen scale (`LogNorm`, `SymLogNorm`) or explicit limits. When both are given, `norm` wins and `data` fills the mappable. A degenerate range raises, since one color cannot encode a value range.
