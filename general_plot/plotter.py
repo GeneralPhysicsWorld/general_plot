@@ -3888,7 +3888,7 @@ class Plotter(ColorbarMixin, TickMixin):
             - zorder: The zorder of the labels.
         """
         if not HAS_LABELLINES or labelLines is None:
-            raise ImportError("labellines package is required for Plotter.labellines. Install with: pip install labellines")
+            raise ImportError("labellines package is required for Plotter.labellines. Install with: pip install matplotlib-label-lines")
         labelLines(ax.get_lines(),
                    align    =   align,
                    xvals    =   xvals,
